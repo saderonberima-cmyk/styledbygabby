@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StyledByGabby | Price List</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fcf9f5;
+            --text-gold: #9e8466;
+            --text-dark: #6b5a45;
+            --accent: #d4c5b3;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+        }
+
+        /* Decorative dots from the image */
+        .container::before, .container::after {
+            content: '●';
+            color: var(--text-gold);
+            position: absolute;
+            top: 0;
+            font-size: 10px;
+        }
+        .container::before { left: 0; }
+        .container::after { right: 0; }
+
+        header {
+            margin-bottom: 50px;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            color: var(--text-gold);
+            margin: 0;
+            font-weight: 400;
+        }
+
+        .price-list-arc {
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: -10px;
+        }
+
+        /* Section Styling */
+        section {
+            margin-bottom: 40px;
+            text-align: left;
+        }
+
+        h2 {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 1.5rem;
+            border-bottom: 1px solid var(--accent);
+            padding-bottom: 5px;
+            color: var(--text-gold);
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Booking Form */
+        .booking-card {
+            background: white;
+            padding: 25px;
+            border-radius: 5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            margin-top: 30px;
+            text-align: left;
+        }
+
+        label { font-size: 0.8rem; font-weight: bold; display: block; margin-top: 10px; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid var(--accent);
+            background: transparent;
+            font-family: inherit;
+        }
+
+        .btn {
+            background-color: var(--text-gold);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            width: 100%;
+            margin-top: 20px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: 0.3s;
+        }
+
+        .btn:hover { background-color: var(--text-dark); }
+
+        /* Dashboard Styles */
+        #dashboard {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .admin-login {
+            margin-top: 100px;
+            font-size: 0.6rem;
+            opacity: 0.5;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Price list.</h1>
+            <div class="price-list-arc">STYLED BY GABBY</div>
+        </header>
+
+        <div id="services-display">
+            </div>
+
+        <div class="booking-card">
+            <h2 style="border:none; text-align:center;">Book Appointment</h2>
+            <label>Full Name</label>
+            <input type="text" id="custName" placeholder="Your Name">
+            
+            <label>Contact (Phone, Email, or Snap)</label>
+            <input type="text" id="custContact" placeholder="How can I reach you?">
+
+            <label>Select Service</label>
+            <select id="serviceSelect"></select>
+
+            <label>Preferred Date</label>
+            <input type="date" id="bookDate">
+
+            <label>Preferred Time</label>
+            <input type="time" id="bookTime">
+
+            <button class="btn" onclick="sendToSnap()">Contact via Snapchat</button>
+        </div>
+
+        <div class="admin-login" onclick="login()">Admin Login</div>
+    </div>
+
+    <div id="dashboard">
+        <h2>Admin Dashboard</h2>
+        <button onclick="closeDash()">Close</button>
+        <hr>
+        <h3>Add New Service</h3>
+        <input type="text" id="newCat" placeholder="Category (e.g., Nails)">
+        <input type="text" id="newName" placeholder="Service Name">
+        <input type="text" id="newPrice" placeholder="Price (e.g., 10)">
+        <button onclick="addService()">Add Service</button>
+        
+        <h3>Current Services</h3>
+        <div id="admin-list"></div>
+    </div>
+
+    <script>
+        // Initial Data
+        let services = JSON.parse(localStorage.getItem('gabby_services')) || [
+            { cat: 'Nail Services', name: 'Small', price: '5' },
+            { cat: 'Nail Services', name: 'Med', price: '10' },
+            { cat: 'Nail Services', name: 'Large', price: '12' },
+            { cat: 'Nail Services', name: 'XL', price: '15' },
+            { cat: 'Design', name: 'French', price: '5' },
+            { cat: 'Design', name: 'Basic Art', price: '8' },
+            { cat: 'Toes', name: 'Gel', price: '10' },
+            { cat: 'Toes', name: 'Arylic and Paint', price: '10' }
+        ];
+
+        function render() {
+            const display = document.getElementById('services-display');
+            const select = document.getElementById('serviceSelect');
+            const adminList = document.getElementById('admin-list');
+            
+            display.innerHTML = '';
+            select.innerHTML = '';
+            adminList.innerHTML = '';
+
+            // Group by category
+            const grouped = services.reduce((acc, obj) => {
+                acc[obj.cat] = acc[obj.cat] || [];
+                acc[obj.cat].push(obj);
+                return acc;
+            }, {});
+
+            for (const cat in grouped) {
+                let section = `<section><h2>${cat}</h2>`;
+                grouped[cat].forEach((item, index) => {
+                    section += `<div class="item-row"><span>${item.name}</span><span>$${item.price}</span></div>`;
+                    
+                    // Add to booking dropdown
+                    let opt = document.createElement('option');
+                    opt.value = `${item.name} ($${item.price})`;
+                    opt.innerText = `${cat}: ${item.name}`;
+                    select.appendChild(opt);
+
+                    // Add to admin list
+                    adminList.innerHTML += `<div>${item.name} - <button onclick="removeService('${item.name}')">Remove</button></div>`;
+                });
+                section += `</section>`;
+                display.innerHTML += section;
+            }
+            localStorage.setItem('gabby_services', JSON.stringify(services));
+        }
+
+        function login() {
+            let code = prompt("Enter Admin Code:");
+            if (code === "3722") {
+                document.getElementById('dashboard').style.display = 'block';
+            } else {
+                alert("Incorrect Code");
+            }
+        }
+
+        function closeDash() { document.getElementById('dashboard').style.display = 'none'; }
+
+        function addService() {
+            const cat = document.getElementById('newCat').value;
+            const name = document.getElementById('newName').value;
+            const price = document.getElementById('newPrice').value;
+            if(cat && name && price) {
+                services.push({cat, name, price});
+                render();
+            }
+        }
+
+        function removeService(name) {
+            services = services.filter(s => s.name !== name);
+            render();
+        }
+
+        function sendToSnap() {
+            const name = document.getElementById('custName').value;
+            const contact = document.getElementById('custContact').value;
+            const service = document.getElementById('serviceSelect').value;
+            const date = document.getElementById('bookDate').value;
+            const time = document.getElementById('bookTime').value;
+
+            if(!name || !contact || !date || !time) {
+                alert("Please fill in all details!");
+                return;
+            }
+
+            // Since Snapchat doesn't support direct text pre-filling via URL easily like WhatsApp,
+            // we copy the details to clipboard then redirect.
+            const message = `Booking for ${name}. Contact: ${contact}. Service: ${service} on ${date} at ${time}.`;
+            
+            navigator.clipboard.writeText(message).then(() => {
+                alert("Booking details copied to clipboard! Paste them in the chat.");
+                window.location.href = "https://www.snapchat.com/add/gghost9361";
+            });
+        }
+
+        render();
+    </script>
+</body>
+</html>
